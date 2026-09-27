@@ -100,6 +100,38 @@ def _iter_catalog_entries() -> Iterator[ServiceLocation]:
             )
 
 
+def find_nav_node_title(root: dict, node_key: str) -> str | None:
+    """Resolve a human title for a nav key under ``root`` (any depth).
+
+    Searches Catalog ``sections`` and Legacy ``subsections``. Returns None when
+    the key is missing or has no usable title (caller must not leak raw IDs).
+    """
+    target = str(node_key or "").strip()
+    if not target or not isinstance(root, dict):
+        return None
+
+    def walk(bucket: dict) -> str | None:
+        for key, child in _child_nav_buckets(bucket):
+            if key == target:
+                title = child.get("title")
+                if title is None:
+                    return None
+                text = str(title).strip()
+                return text or None
+            found = walk(child)
+            if found is not None:
+                return found
+        return None
+
+    return walk(root)
+
+
+def is_internal_nav_key(key: str | None) -> bool:
+    """True for Catalog/storefront internal ids that must not appear in UI."""
+    k = str(key or "").strip().lower()
+    return k.startswith("ent_") or k.startswith("svc_")
+
+
 def find_service_by_id(service_id: str) -> dict | None:
     located = find_service_location(service_id)
     return located[0] if located else None

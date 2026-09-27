@@ -101,8 +101,10 @@ from utils.order_flow import (
 )
 from utils.services import (
     compute_effective_limits,
+    find_nav_node_title,
     find_service_by_id,
     find_service_location,
+    is_internal_nav_key,
     order_total_price_dh,
 )
 from utils.states import OrderFlow
@@ -209,6 +211,45 @@ GUIDANCE_TEXT = (
 _ORDER_PHOTO_FOOTER = "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n"
 
 
+def _trail_label_for_nav_key(
+    platform_key: str,
+    node_key: str,
+    *,
+    prefer_under_section: str | None = None,
+) -> str | None:
+    """Human label for a section/subsection key; never returns raw ``ent_*`` ids."""
+    category = _services().get(platform_key) or {}
+    if not isinstance(category, dict):
+        return None
+
+    # Legacy shallow path: first-level section, then subsections under it.
+    if prefer_under_section:
+        section = (category.get("sections") or {}).get(prefer_under_section) or {}
+        if isinstance(section, dict):
+            direct = (section.get("subsections") or {}).get(node_key) or {}
+            title = str((direct or {}).get("title") or "").strip()
+            if title:
+                return title
+            nested = find_nav_node_title(section, node_key)
+            if nested:
+                return nested
+
+    section_direct = (category.get("sections") or {}).get(node_key) or {}
+    if isinstance(section_direct, dict):
+        title = str(section_direct.get("title") or "").strip()
+        if title:
+            return title
+
+    nested = find_nav_node_title(category, node_key)
+    if nested:
+        return nested
+
+    # Legacy string keys (likes, followers, …) may still show; Catalog ids must not.
+    if is_internal_nav_key(node_key):
+        return None
+    return node_key
+
+
 def _trail_from_order_context(
     platform_key: str | None = None,
     section_key: str | None = None,
@@ -220,16 +261,21 @@ def _trail_from_order_context(
     pk = str(platform_key or "").strip()
     if pk:
         category = _services().get(pk) or {}
-        parts.append(str(category.get("title", pk)))
+        platform_title = str(category.get("title") or "").strip()
+        if platform_title:
+            parts.append(platform_title)
+        elif not is_internal_nav_key(pk):
+            parts.append(pk)
     sk = str(section_key or "").strip()
     if sk and sk.lower() not in {"none", "direct", ""}:
-        section = ((_services().get(pk) or {}).get("sections") or {}).get(sk) or {}
-        parts.append(str(section.get("title", sk)))
+        label = _trail_label_for_nav_key(pk, sk) if pk else None
+        if label:
+            parts.append(label)
     ssk = str(subsection_key or "").strip()
     if ssk and pk and sk:
-        section = ((_services().get(pk) or {}).get("sections") or {}).get(sk) or {}
-        subsection = (section.get("subsections") or {}).get(ssk) or {}
-        parts.append(str(subsection.get("title", ssk)))
+        label = _trail_label_for_nav_key(pk, ssk, prefer_under_section=sk)
+        if label:
+            parts.append(label)
     if service_name:
         name = str(service_name).strip()
         if len(name) > 42:
