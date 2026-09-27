@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+
 from storefront import navigation_tree
 from utils.money import to_decimal
 
@@ -15,19 +19,85 @@ def get_category_title(category_key: str) -> str:
     return str(category["title"])
 
 
-def _iter_catalog_entries():
+def _child_nav_buckets(bucket: dict) -> list[tuple[str, dict]]:
+    """Navigable child nodes: Catalog nested ``sections`` + Legacy ``subsections``."""
+    out: list[tuple[str, dict]] = []
+    seen: set[str] = set()
+    for key, child in (bucket.get("sections") or {}).items():
+        sk = str(key)
+        if sk in seen or not isinstance(child, dict):
+            continue
+        seen.add(sk)
+        out.append((sk, child))
+    for key, child in (bucket.get("subsections") or {}).items():
+        sk = str(key)
+        if sk in seen or not isinstance(child, dict):
+            continue
+        seen.add(sk)
+        out.append((sk, child))
+    return out
+
+
+def _iter_items_in_bucket(bucket: dict) -> Iterator[dict]:
+    """Yield service dicts hosted directly on a node (items + direct_items)."""
+    for item in list(bucket.get("items") or []):
+        if isinstance(item, dict):
+            yield item
+    for item in list(bucket.get("direct_items") or []):
+        if isinstance(item, dict):
+            yield item
+
+
+def _walk_catalog_node(
+    bucket: dict,
+    platform_key: str,
+    section_key: str | None,
+    subsection_key: str | None,
+) -> Iterator[ServiceLocation]:
+    """Recursively yield services under a Catalog/Legacy navigation bucket.
+
+    Location convention (compatible with shallow Legacy trees):
+    - platform root item → (section=None, subsection=None)
+      except root ``direct_items`` which keep section=\"direct\"
+    - under first-level node → (section=<node>, subsection=None)
+    - under second-or-deeper node → (section=<first-level>, subsection=<deepest node>)
+    """
+    for item in _iter_items_in_bucket(bucket):
+        yield item, platform_key, section_key, subsection_key
+
+    for child_key, child in _child_nav_buckets(bucket):
+        if section_key is None:
+            next_section: str | None = child_key
+            next_subsection: str | None = None
+        else:
+            # Keep the first-level section; deepest node becomes subsection.
+            next_section = section_key
+            next_subsection = child_key
+        yield from _walk_catalog_node(
+            child, platform_key, next_section, next_subsection
+        )
+
+
+def _iter_catalog_entries() -> Iterator[ServiceLocation]:
+    """Walk the full storefront navigation tree to arbitrary depth.
+
+    Supports Catalog recursive ``sections`` and Legacy ``subsections``.
+    """
     for platform_key, category in _services().items():
-        if "items" in category:
-            for item in category["items"]:
-                yield item, platform_key, None, None
-        for item in category.get("direct_items", []):
-            yield item, platform_key, "direct", None
-        for section_key, section in (category.get("sections") or {}).items():
-            for item in section.get("items", []):
-                yield item, platform_key, section_key, None
-            for subsection_key, subsection in (section.get("subsections") or {}).items():
-                for item in subsection.get("items", []):
-                    yield item, platform_key, section_key, subsection_key
+        if not isinstance(category, dict):
+            continue
+        # Preserve Legacy/Catalog root ``items`` (section=None).
+        for item in list(category.get("items") or []):
+            if isinstance(item, dict):
+                yield item, str(platform_key), None, None
+        # Preserve root ``direct_items`` marker used by Legacy loaders.
+        for item in list(category.get("direct_items") or []):
+            if isinstance(item, dict):
+                yield item, str(platform_key), "direct", None
+        for child_key, child in _child_nav_buckets(category):
+            yield from _walk_catalog_node(
+                child, str(platform_key), child_key, None
+            )
 
 
 def find_service_by_id(service_id: str) -> dict | None:

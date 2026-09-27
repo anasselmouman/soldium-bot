@@ -1,4 +1,5 @@
 from services_config import SERVICES
+import utils.services as services_mod
 from utils.services import compute_effective_limits, find_service_location
 
 
@@ -30,7 +31,8 @@ def test_catalog_service_ids_are_unique():
     assert len(ids) >= 200
 
 
-def test_find_service_location_instagram_followers():
+def test_find_service_location_instagram_followers(monkeypatch):
+    monkeypatch.setattr(services_mod, "_services", lambda: SERVICES)
     located = find_service_location("4823")
     assert located is not None
     service, platform, section, subsection = located
@@ -56,7 +58,8 @@ def test_compute_effective_limits_without_provider():
     assert mx == 50_000
 
 
-def test_find_service_location_tiktok_comment_has_link_type():
+def test_find_service_location_tiktok_comment_has_link_type(monkeypatch):
+    monkeypatch.setattr(services_mod, "_services", lambda: SERVICES)
     located = find_service_location("4371")
     assert located is not None
     service, platform, section, _ = located
