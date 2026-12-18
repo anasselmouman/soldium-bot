@@ -1,6 +1,6 @@
 # Soldium Bot — Telegram SMM Storefront
 
-> A production Telegram bot that sells social-media growth services (Instagram, TikTok, Facebook, YouTube, X, Telegram) with a wallet system, local & crypto payments, a multi-level referral program and automatic order fulfillment through multiple SMM provider APIs.
+> A production Telegram bot that sells social-media growth services (Instagram, TikTok, Facebook, YouTube, X, Telegram) with a wallet system, local & crypto payments, a tiered referral program and automatic order fulfillment through multiple SMM provider APIs.
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![aiogram](https://img.shields.io/badge/aiogram-3.x-26A5E4?logo=telegram&logoColor=white)
@@ -26,18 +26,29 @@ Part of the **Soldium** platform:
 ## Features
 
 **For customers**
-- 🛒 **Nested service catalog** — platform → category → service, with prices, min/max quantities and "read before buying" notices.
+- 🛒 **Catalog of unlimited depth** — customers browse headings and sub-headings of any depth, exactly as the admin arranged them in the [dashboard](https://github.com/anasselmouman/soldium-dashboard#-the-catalog-engine), with prices, min/max quantities and "read before buying" notices.
 - 💳 **Wallet & deposits** — top up via Moroccan banks (CIH, Attijariwafa, Al Barid, Crédit Agricole, Banque Populaire), CashPlus / Wafacash, PayPal and USDT on several networks (TRC20, BEP20, ERC20, SOL, opBNB), with admin verification.
 - 📦 **Order tracking** — live status updates pulled from providers, partial refunds computed automatically.
-- 💰 **Referral program** — multi-level commissions, level upgrades and crypto withdrawals.
+- 💰 **Referral program** — 4 partner tiers with increasing commission rates, automatic level upgrades and withdrawals.
 - 🧭 **"Living" UI** — a single self-updating message with breadcrumbs instead of chat spam; stale prompts are cleaned up automatically.
 
 **For the business**
 - 🔌 **Multi-provider routing** — each service is mapped to a provider account; the router resolves credentials, submits orders and polls statuses per provider (see [`MULTI_PROVIDER_VERIFICATION.md`](MULTI_PROVIDER_VERIFICATION.md)).
 - 💱 **Price synchronization** — supplier prices are refreshed periodically and converted with a configurable margin.
-- 🛡 **Financial safety** — integer-safe money math, idempotent balance updates, deposit limits, and admin notifications for every money movement.
+- 🛡 **Financial safety** — `Decimal`-based money math, idempotent balance updates, deposit limits, and admin notifications for every money movement.
 - 🗄 **Safe migrations** — automatic DB backups before schema changes, cross-process migration locks and preflight checks.
 - 🔒 **Single-instance guard** — prevents two pollers from running against the same bot token.
+
+## How the catalog navigation works
+
+The service list is not hard-coded. The bot renders the tree published from the [dashboard's Catalog engine](https://github.com/anasselmouman/soldium-dashboard#-the-catalog-engine), however deep it is:
+
+- **Dynamic menus** — each heading becomes a button screen; customers can go deeper or back up any number of levels.
+- **Breadcrumbs** — every screen shows the full path (e.g. *Home › Instagram › Followers › Arab followers*), rebuilt by walking up the tree.
+- **Telegram limits respected** — buttons reference short entry IDs so `callback_data` always stays under Telegram's 64-byte limit, even for deep trees (covered by tests).
+- **Published services only** — drafts are never shown, and placement comes from the published location path, so admins can edit the live tree without breaking the storefront.
+- **Order validation** — quantity limits, link type and price quote come from the published service, not from the client.
+- **Safe rollout** — a feature flag (`STOREFRONT_BACKEND`) switches between the old and the new catalog backend, allowing instant rollback.
 
 ## Architecture
 
@@ -56,11 +67,11 @@ The bot and the [admin dashboard](https://github.com/anasselmouman/soldium-dashb
 
 ```
 soldium-bot/
-├── main.py              # Entry point: dispatcher, middlewares, background workers
-├── handlers/            # Telegram flows: start, orders, payment, referrals, admin, crypto withdraw
+├── main.py              # Entry point, middlewares, workers
+├── handlers/            # Telegram flows (orders, payments, referrals…)
 ├── keyboards/           # Inline keyboards per screen
-├── services/            # Provider registry, order sync, price sync, referrals, webhooks
-├── utils/               # Money math, order economics, UI helpers, notifications
+├── services/            # Providers, order & price sync
+├── utils/               # Money math, UI helpers, notifications
 ├── storefront/          # Catalog-backed storefront adapter
 ├── database.py          # Schema, migrations, queries
 └── tests/               # 390+ pytest tests
