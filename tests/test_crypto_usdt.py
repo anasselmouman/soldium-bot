@@ -16,8 +16,8 @@ def test_five_networks_no_aptos() -> None:
 
 
 def test_single_message_has_pay_id_and_all_wallets() -> None:
-    html = format_crypto_deposit_html(binance_pay_id="784548487")
-    assert "<code>784548487</code>" in html
+    html = format_crypto_deposit_html(binance_pay_id="123456789")
+    assert "<code>123456789</code>" in html
     assert "1️⃣ Binance Pay" in html
     assert "رسوم: 0 USDT" in html
     assert html.count("الحد الأدنى") == 1
@@ -34,7 +34,7 @@ def test_solana_case_sensitive_note() -> None:
 
 
 def test_deposit_html_fits_photo_caption_limit() -> None:
-    html = format_crypto_deposit_html(binance_pay_id="784548487")
+    html = format_crypto_deposit_html(binance_pay_id="123456789")
     assert len(html) <= TELEGRAM_PHOTO_CAPTION_MAX
 
 

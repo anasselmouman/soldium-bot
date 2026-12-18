@@ -33,8 +33,8 @@ def test_withdraw_options_include_binance_and_five_chains() -> None:
 def test_binance_button_hides_merchant_pay_id() -> None:
     option = get_crypto_withdraw_option(BINANCE_PAY_WITHDRAW_KEY)
     assert option is not None
-    label = crypto_withdraw_network_button_text(option, binance_pay_id="784548487")
-    assert "784548487" not in label
+    label = crypto_withdraw_network_button_text(option, binance_pay_id="123456789")
+    assert "123456789" not in label
     assert "Binance Pay" in label
     assert "بدون رسوم" in label
 
@@ -50,7 +50,7 @@ def test_chain_button_shows_fee() -> None:
 def test_picker_html_is_short_and_no_pay_id() -> None:
     html = format_crypto_withdraw_picker_html()
     assert len(html) < 400
-    assert "784548487" not in html
+    assert "123456789" not in html
     assert "اختر من الأزرار" in html
     assert "رسوم الشبكة" in html
 
@@ -69,15 +69,15 @@ def test_network_menu_one_button_per_row() -> None:
 def test_parse_binance_pay_id_digits_only() -> None:
     option = get_crypto_withdraw_option(BINANCE_PAY_WITHDRAW_KEY)
     assert option is not None
-    dest, err = parse_crypto_withdraw_destination(option, " 784548487 ")
+    dest, err = parse_crypto_withdraw_destination(option, " 123456789 ")
     assert err == ""
-    assert dest == "784548487"
+    assert dest == "123456789"
 
 
 def test_parse_trc20_valid_and_invalid() -> None:
     option = get_crypto_withdraw_option("tron")
     assert option is not None
-    valid, err = parse_crypto_withdraw_destination(option, "TNVUjeJLFdexp6P3V5TQFsmVfvozcsKzQ4")
+    valid, err = parse_crypto_withdraw_destination(option, "TXYZopqrstuvwxyzABCDEFGHJKLMNPQRS1")
     assert err == ""
     assert valid is not None
     invalid, err = parse_crypto_withdraw_destination(option, "0xdeadbeef")
@@ -88,18 +88,18 @@ def test_parse_trc20_valid_and_invalid() -> None:
 def test_parse_bsc_evm_address() -> None:
     option = get_crypto_withdraw_option("bsc")
     assert option is not None
-    addr = "0xfee61cdf284269bd5733befcac8bb8b85a4e8d99"
+    addr = "0x000000000000000000000000000000000000dead"
     dest, err = parse_crypto_withdraw_destination(option, addr)
     assert err == ""
     assert dest == addr
-    bad, err = parse_crypto_withdraw_destination(option, "TNVUjeJLFdexp6P3V5TQFsmVfvozcsKzQ4")
+    bad, err = parse_crypto_withdraw_destination(option, "TXYZopqrstuvwxyzABCDEFGHJKLMNPQRS1")
     assert bad is None
 
 
 def test_parse_solana_address() -> None:
     option = get_crypto_withdraw_option("sol")
     assert option is not None
-    addr = "5rGrB6KZwooCchMUewqSKFSueSC4mReEiAkayZRXdRzY"
+    addr = "So11111111111111111111111111111111111111112"
     dest, err = parse_crypto_withdraw_destination(option, addr)
     assert err == ""
     assert dest == addr
@@ -108,10 +108,10 @@ def test_parse_solana_address() -> None:
 def test_build_details_json_includes_network_and_fee() -> None:
     option = get_crypto_withdraw_option("tron")
     assert option is not None
-    details = build_crypto_withdraw_details_json(option, "TNVUjeJLFdexp6P3V5TQFsmVfvozcsKzQ4")
+    details = build_crypto_withdraw_details_json(option, "TXYZopqrstuvwxyzABCDEFGHJKLMNPQRS1")
     assert details["crypto_network_label"] == "Tron (TRX - TRC20)"
     assert details["network_fee_usdt"] == "1.3"
-    assert details["destination"].startswith("TNV")
+    assert details["destination"].startswith("TXYZ")
     assert is_crypto_withdraw_details(details)
 
 
@@ -134,7 +134,7 @@ def test_format_crypto_withdraw_details_html() -> None:
     option = get_crypto_withdraw_option("bsc")
     assert option is not None
     details = build_crypto_withdraw_details_json(
-        option, "0xfee61cdf284269bd5733befcac8bb8b85a4e8d99"
+        option, "0x000000000000000000000000000000000000dead"
     )
     html = format_crypto_withdraw_details_html(details)
     assert "شبكة USDT" in html
@@ -145,7 +145,7 @@ def test_admin_lines_include_usdt_estimate_for_crypto() -> None:
     option = get_crypto_withdraw_option("bsc")
     assert option is not None
     details = build_crypto_withdraw_details_json(
-        option, "0xfee61cdf284269bd5733befcac8bb8b85a4e8d99"
+        option, "0x000000000000000000000000000000000000dead"
     )
     lines = format_withdraw_details_admin_lines(details, amount_dh=100.0)
     joined = "\n".join(lines)

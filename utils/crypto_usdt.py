@@ -52,46 +52,31 @@ USDT_NETWORKS: tuple[UsdtNetwork, ...] = (
         key="bsc",
         title="BNB Smart Chain (BSC - BEP20)",
         network_fee_usdt="0.01",
-        wallet_address=_pay_env(
-            "PAY_USDT_BEP20",
-            "0xfee61cdf284269bd5733befcac8bb8b85a4e8d99",
-        ),
+        wallet_address=_pay_env("PAY_USDT_BEP20", ""),
     ),
     UsdtNetwork(
         key="opbnb",
         title="opBNB",
         network_fee_usdt="0.015",
-        wallet_address=_pay_env(
-            "PAY_USDT_OPBNB",
-            "0xfee61cdf284269bd5733befcac8bb8b85a4e8d99",
-        ),
+        wallet_address=_pay_env("PAY_USDT_OPBNB", ""),
     ),
     UsdtNetwork(
         key="tron",
         title="Tron (TRX - TRC20)",
         network_fee_usdt="1.3",
-        wallet_address=_pay_env(
-            "PAY_USDT_TRC20",
-            "TNVUjeJLFdexp6P3V5TQFsmVfvozcsKzQ4",
-        ),
+        wallet_address=_pay_env("PAY_USDT_TRC20", ""),
     ),
     UsdtNetwork(
         key="eth",
         title="Ethereum (ETH - ERC20)",
         network_fee_usdt="0.4",
-        wallet_address=_pay_env(
-            "PAY_USDT_ERC20",
-            "0xfee61cdf284269bd5733befcac8bb8b85a4e8d99",
-        ),
+        wallet_address=_pay_env("PAY_USDT_ERC20", ""),
     ),
     UsdtNetwork(
         key="sol",
         title="Solana (SOL)",
         network_fee_usdt="0.3",
-        wallet_address=_pay_env(
-            "PAY_USDT_SOL",
-            "5rGrB6KZwooCchMUewqSKFSueSC4mReEiAkayZRXdRzY",
-        ),
+        wallet_address=_pay_env("PAY_USDT_SOL", ""),
         special_alert_html=(
             "🛑 <b>تنبيه:</b> انسخ عنوان سولانا حرفاً بحرف (حساس لحالة الأحرف)."
         ),
@@ -171,7 +156,7 @@ def format_crypto_withdraw_address_prompt(option: CryptoWithdrawOption) -> str:
         return (
             f"{format_crypto_step_label(2, 'Binance Pay ID')}\n\n"
             "أرسل <b>Pay ID الخاص بك</b> لاستقبال USDT (أرقام فقط).\n"
-            "مثال: <code>784548487</code>"
+            "مثال: <code>123456789</code>"
         )
     network = USDT_NETWORK_BY_KEY.get(option.key)
     extra = ""

@@ -8,11 +8,14 @@ from __future__ import annotations
 
 
 
+import logging
 import os
 
 from dataclasses import dataclass
 
 from typing import Literal
+
+import config  # noqa: F401  — يحمّل .env قبل قراءة بيانات الدفع
 
 
 
@@ -30,7 +33,7 @@ PAYPAL_LEDGER_NAME = "PayPal"
 
 def _pay_env(key: str, default: str) -> str:
 
-    """قيمة من البيئة إن وُجدت، وإلا الافتراضي المضمّن في الكود."""
+    """قيمة من البيئة (.env). لا توجد بيانات دفع حقيقية داخل الكود."""
 
     value = os.environ.get(key, "").strip()
 
@@ -105,9 +108,9 @@ PAYMENT_METHODS: tuple[PaymentMethod, ...] = (
 
         ledger_name="بنك سي آي إتش (CIH Bank)",
 
-        holder_name=_pay_env("PAY_CIH_HOLDER", "ANASS EL MOUMAN"),
+        holder_name=_pay_env("PAY_CIH_HOLDER", ""),
 
-        account_number=_pay_env("PAY_CIH_ACCOUNT", "5352895211019400"),
+        account_number=_pay_env("PAY_CIH_ACCOUNT", ""),
 
     ),
 
@@ -123,9 +126,9 @@ PAYMENT_METHODS: tuple[PaymentMethod, ...] = (
 
         ledger_name="التجاري وفا بنك (Attijariwafa Bank)",
 
-        holder_name=_pay_env("PAY_ATTIJARI_HOLDER", "EL MOUMAN ANASS"),
+        holder_name=_pay_env("PAY_ATTIJARI_HOLDER", ""),
 
-        account_number=_pay_env("PAY_ATTIJARI_ACCOUNT", "0009402300400483"),
+        account_number=_pay_env("PAY_ATTIJARI_ACCOUNT", ""),
 
     ),
 
@@ -141,9 +144,9 @@ PAYMENT_METHODS: tuple[PaymentMethod, ...] = (
 
         ledger_name="البريد بنك (Al Barid Bank)",
 
-        holder_name=_pay_env("PAY_BARID_HOLDER", "ANASS EL MOUMAN"),
+        holder_name=_pay_env("PAY_BARID_HOLDER", ""),
 
-        account_number=_pay_env("PAY_BARID_ACCOUNT", "13969862"),
+        account_number=_pay_env("PAY_BARID_ACCOUNT", ""),
 
     ),
 
@@ -159,9 +162,9 @@ PAYMENT_METHODS: tuple[PaymentMethod, ...] = (
 
         ledger_name="القرض الفلاحي (Crédit Agricole)",
 
-        holder_name=_pay_env("PAY_CA_HOLDER", "ANASS EL MOUMAN"),
+        holder_name=_pay_env("PAY_CA_HOLDER", ""),
 
-        account_number=_pay_env("PAY_CA_ACCOUNT", "0077124466010126"),
+        account_number=_pay_env("PAY_CA_ACCOUNT", ""),
 
     ),
 
@@ -177,9 +180,9 @@ PAYMENT_METHODS: tuple[PaymentMethod, ...] = (
 
         ledger_name="البنك الشعبي (Banque Populaire)",
 
-        holder_name=_pay_env("PAY_BP_HOLDER", "EL MOUMEN ANASS"),
+        holder_name=_pay_env("PAY_BP_HOLDER", ""),
 
-        account_number=_pay_env("PAY_BP_ACCOUNT", "2111178649390008"),
+        account_number=_pay_env("PAY_BP_ACCOUNT", ""),
 
     ),
 
@@ -195,9 +198,9 @@ PAYMENT_METHODS: tuple[PaymentMethod, ...] = (
 
         ledger_name="CashPlus",
 
-        holder_name=_pay_env("PAY_CASHPLUS_HOLDER", "ANASS EL MOUMAN"),
+        holder_name=_pay_env("PAY_CASHPLUS_HOLDER", ""),
 
-        phone=_pay_env("PAY_CASHPLUS_PHONE", "0656910770"),
+        phone=_pay_env("PAY_CASHPLUS_PHONE", ""),
 
     ),
 
@@ -213,9 +216,9 @@ PAYMENT_METHODS: tuple[PaymentMethod, ...] = (
 
         ledger_name="Wafacash",
 
-        holder_name=_pay_env("PAY_WAFACASH_HOLDER", "ANASS EL-MOUMAN"),
+        holder_name=_pay_env("PAY_WAFACASH_HOLDER", ""),
 
-        phone=_pay_env("PAY_WAFACASH_PHONE", "0656910770"),
+        phone=_pay_env("PAY_WAFACASH_PHONE", ""),
 
     ),
 
@@ -233,11 +236,11 @@ PAYMENT_METHODS: tuple[PaymentMethod, ...] = (
 
         ledger_name=CRYPTO_LEDGER_NAME,
 
-        binance_pay_id=_pay_env("PAY_BINANCE_ID", "784548487"),
+        binance_pay_id=_pay_env("PAY_BINANCE_ID", ""),
 
-        wallet_trc20=_pay_env("PAY_USDT_TRC20", "TNVUjeJLFdexp6P3V5TQFsmVfvozcsKzQ4"),
+        wallet_trc20=_pay_env("PAY_USDT_TRC20", ""),
 
-        wallet_bep20=_pay_env("PAY_USDT_BEP20", "0xfee61cdf284269bd5733befcac8bb8b85a4e8d99"),
+        wallet_bep20=_pay_env("PAY_USDT_BEP20", ""),
 
     ),
 
@@ -253,7 +256,7 @@ PAYMENT_METHODS: tuple[PaymentMethod, ...] = (
 
         ledger_name=PAYPAL_LEDGER_NAME,
 
-        paypal_email=_pay_env("PAY_PAYPAL_EMAIL", "anasselmomn@gmail.com"),
+        paypal_email=_pay_env("PAY_PAYPAL_EMAIL", ""),
 
     ),
 
@@ -309,3 +312,14 @@ def get_payment_method_by_ledger(method_name: str) -> PaymentMethod | None:
 
     return PAYMENT_BY_LEDGER.get(method_name.strip())
 
+
+_MISSING_PAY_FIELDS = [
+    m.key
+    for m in PAYMENT_METHODS
+    if not (m.account_number or m.phone or m.paypal_email or m.binance_pay_id)
+]
+if _MISSING_PAY_FIELDS:
+    logging.getLogger(__name__).warning(
+        "Payment details missing in .env for: %s (see .env.example PAY_*)",
+        ", ".join(_MISSING_PAY_FIELDS),
+    )

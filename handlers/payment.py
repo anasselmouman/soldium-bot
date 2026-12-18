@@ -1118,7 +1118,7 @@ def _withdraw_details_instruction(method: PaymentMethod) -> str:
         detail = (
             "أرسل الاسم الكامل ورقم الحساب البنكي في نفس الرسالة، كل واحد في سطر منفصل.\n"
             "مثال:\n"
-            "<code>ANASS EL MOUMAN\n"
+            "<code>AHMED BENALI\n"
             "123456789</code>"
         )
     elif method.kind == "cash":
